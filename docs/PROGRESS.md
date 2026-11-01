@@ -1,8 +1,8 @@
 # MoonGit — Plan and progress
 
-Last updated: 2026-10-27
+Last updated: 2026-11-02
 
-**Current state:** Phase 3 is done, plus steps 25–30 added on request. Steps 31a (menu bar) and 31b (Branch → Checkout… dialog) are done. Step 32 (welcome picture) is done. Step 33 (dark mode) is done. Accounts resumed (2026-10-28): step 12 (MoonGit as git's credential helper) is done; 13a (saved accounts: accounts.json + keyring) is done; 13b (Sign in dialog) and 13c (MoonGit → Accounts…) are done (not yet tried against a real HTTPS server). Step 34 (drag repositories into / out of groups) is done. Step 14 (commit identity per repository and per group) is done. Step 15 (SSH key and HTTPS login, per repository and per group) is done: every item of the CLAUDE.md roadmap is now done. Steps 35a (drag whole groups) and 35b (select several repositories: drag, Move To, Commit Identity, Login, Remove) are done. Step 36 (fetch --prune, delete several local branches) is done.
+**Current state:** Phase 3 is done, plus steps 25–30 added on request. Steps 31a (menu bar) and 31b (Branch → Checkout… dialog) are done. Step 32 (welcome picture) is done. Step 33 (dark mode) is done. Accounts resumed (2026-10-28): step 12 (MoonGit as git's credential helper) is done; 13a (saved accounts: accounts.json + keyring) is done; 13b (Sign in dialog) and 13c (MoonGit → Accounts…) are done (not yet tried against a real HTTPS server). Step 34 (drag repositories into / out of groups) is done. Step 14 (commit identity per repository and per group) is done. Step 15 (SSH key and HTTPS login, per repository and per group) is done: every item of the CLAUDE.md roadmap is now done. Steps 35a (drag whole groups) and 35b (select several repositories: drag, Move To, Commit Identity, Login, Remove) are done. Step 36 (fetch --prune, delete several local branches) is done. Step 37a (tags: list, create, delete) is done; 37b (push / delete tags on the server) comes next.
 
 Legend: ✅ done · 🟡 in progress / waiting for confirmation · ⏸ on hold · ⬜ not started
 
@@ -80,6 +80,8 @@ Detailed notes for each step (in Vietnamese): [docs/learning/](learning/README.m
 | 35a | Drag a whole group into another group or out to the top level; not into itself or its own subgroups, not next to a group of the same name | ✅ | 241 Rust tests |
 | 35b | Select several repositories (⌘-click, ⇧-click): drag them together; context menu Move To / Commit Identity… / Login… / Remove from List (35c merged in) | ✅ | 241 Rust + 42 Vitest |
 | 36 | Fetch with `--prune` (copies of branches deleted on the server go; local branches never); local branches whose upstream is gone show "deleted on server"; pick several local branches (⌘ / ⇧-click) and delete them, or all the ones deleted on server, asking again for unmerged ones | ✅ | 243 Rust tests |
+| 37a | Tags group in the branch panel (newest first, ◆ annotated / ◇ lightweight); New Tag (name + optional message = annotated) from the panel, Branch → New Tag… (⇧⌘T) and History's Create Tag Here…; delete on this computer | ✅ | 246 Rust tests |
+| 37b | Push a tag / all tags, delete a tag on the server | ⬜ | |
 
 ---
 
@@ -138,5 +140,5 @@ Detailed notes for each step (in Vietnamese): [docs/learning/](learning/README.m
 - [x] Steps 3–11 confirmed and committed.
 - [x] Steps 16a–19b confirmed and committed.
 - [x] Steps 20a–24b confirmed and committed (22c was committed on 2026-10-24, when moving on to 22d). Phase 3 done.
-- [x] Steps 25–36 and 12–15 confirmed and committed. CLAUDE.md roadmap complete (2026-11-01). README and MIT license added.
+- [x] Steps 25–37a and 12–15 confirmed and committed. CLAUDE.md roadmap complete (2026-11-01). README and MIT license added.
 - [ ] Try steps 13b / 13c against a real HTTPS server when one is available (tables in `learning/13b-…`, `13c-…`).

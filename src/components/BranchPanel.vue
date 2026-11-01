@@ -7,8 +7,10 @@ import { toAppError } from "../api/errors";
 import { displayUrl } from "./remoteUrl";
 import {
   checkOutItem,
+  askNewTag,
   confirmDeleteLocals,
   showBranchItemMenu,
+  showTagMenu,
   type BranchCallbacks,
   type BranchItem,
 } from "./branchMenus";
@@ -18,7 +20,7 @@ import { useDialogStore } from "../stores/dialogs";
 import { useRepoActivity } from "../stores/repoActivity";
 import { useMenuHandlers } from "../stores/menuCommands";
 import type { AppError } from "../types/error";
-import type { BranchList, LocalBranch, RemoteGroup } from "../types/branches";
+import type { BranchList, LocalBranch, RemoteGroup, TagInfo } from "../types/branches";
 
 // Lower part of the sidebar (step 25): the branches of the selected repo,
 // like SmartGit's Branches view. Local branches first, then the remote
@@ -169,6 +171,32 @@ async function localGroupMenu() {
       },
     ],
   });
+  await menu.popup();
+}
+
+// ---- tags (step 37a) ----
+
+function tagTitle(tag: TagInfo): string {
+  const kind = tag.annotated ? "annotated tag" : "lightweight tag";
+  const at = tag.commit ? ` at ${tag.commit.slice(0, 8)}` : "";
+  return tag.message ? `${tag.name} (${kind}${at}): ${tag.message}` : `${tag.name} (${kind}${at})`;
+}
+
+function tagMenu(tag: TagInfo) {
+  selected.value = tag.fullName;
+  if (!activity.busy) {
+    void showTagMenu(props.repoId, tag, callbacks);
+  }
+}
+
+function newTagAtHead() {
+  if (!activity.busy) {
+    askNewTag(props.repoId, null, "the current commit", callbacks);
+  }
+}
+
+async function tagsGroupMenu() {
+  const menu = await Menu.new({ items: [{ text: "New Tag at the Current Commit…", action: newTagAtHead }] });
   await menu.popup();
 }
 
@@ -422,6 +450,32 @@ function localTitle(branch: LocalBranch): string {
             </li>
           </ul>
         </li>
+
+        <!-- Tags (step 37a), newest first. -->
+        <li>
+          <div class="group" @click="toggle('tags')" @contextmenu.prevent="tagsGroupMenu">
+            <span class="chevron">{{ collapsed.has("tags") ? "▸" : "▾" }}</span>
+            Tags
+            <span class="count">{{ branches?.tags.length ?? 0 }}</span>
+            <button class="icon-btn add" title="New Tag at the current commit…" @click.stop="newTagAtHead">+</button>
+          </div>
+          <ul v-if="!collapsed.has('tags')">
+            <li
+              v-for="tag in branches?.tags ?? []"
+              :key="tag.fullName"
+              class="branch"
+              :class="{ selected: selected === tag.fullName }"
+              :title="tagTitle(tag)"
+              @click="clickRemote(tag.fullName)"
+              @contextmenu.prevent="tagMenu(tag)"
+            >
+              <span class="mark tag-mark">{{ tag.annotated ? "◆" : "◇" }}</span>
+              <span class="name">{{ tag.name }}</span>
+              <span class="track">{{ tag.commit?.slice(0, 7) ?? "" }}</span>
+            </li>
+            <li v-if="(branches?.tags.length ?? 0) === 0" class="muted branch">No tags.</li>
+          </ul>
+        </li>
       </ul>
     </div>
   </div>
@@ -599,6 +653,11 @@ ul {
   padding-left: 6px;
   color: var(--text-muted);
   font-size: 11px;
+}
+
+/* ◆ annotated, ◇ lightweight. */
+.tag-mark {
+  color: var(--warning);
 }
 
 .gone-badge {

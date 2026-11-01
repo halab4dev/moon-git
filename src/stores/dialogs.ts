@@ -69,6 +69,16 @@ export interface SignInRequest {
   cancel: () => void;
 }
 
+export interface TagRequest {
+  repoId: string;
+  /** Commit id or full ref name; null = the current commit. */
+  target: string | null;
+  /** For the title: "the current commit", "1234abcd", "main". */
+  targetLabel: string;
+  /** After the tag was created (reload the lists). */
+  created: () => void;
+}
+
 export interface AccessRequest {
   repoId: string;
   repoName: string;
@@ -104,6 +114,8 @@ export const useDialogStore = defineStore("dialogs", () => {
   const groupIdentityRequest = ref<GroupIdentityRequest | null>(null);
   // Repository → Login (SSH & HTTPS)… (step 15a).
   const accessRequest = ref<AccessRequest | null>(null);
+  // New Tag… (step 37a).
+  const tagRequest = ref<TagRequest | null>(null);
   const groupAccessRequest = ref<GroupAccessRequest | null>(null);
   // MoonGit → Accounts… (the saved logins).
   const accountsOpen = ref(false);
@@ -172,6 +184,14 @@ export const useDialogStore = defineStore("dialogs", () => {
     identityRequest.value = null;
   }
 
+  function askTag(request: TagRequest) {
+    tagRequest.value = request;
+  }
+
+  function closeTag() {
+    tagRequest.value = null;
+  }
+
   function askAccess(request: AccessRequest) {
     accessRequest.value = request;
   }
@@ -217,6 +237,7 @@ export const useDialogStore = defineStore("dialogs", () => {
     groupIdentityRequest,
     accessRequest,
     groupAccessRequest,
+    tagRequest,
     askName,
     closeName,
     openClone,
@@ -239,6 +260,8 @@ export const useDialogStore = defineStore("dialogs", () => {
     closeGroupIdentity,
     askAccess,
     closeAccess,
+    askTag,
+    closeTag,
     askGroupAccess,
     closeGroupAccess,
   };

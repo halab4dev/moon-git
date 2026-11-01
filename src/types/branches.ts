@@ -29,6 +29,22 @@ export interface RemoteGroup {
 }
 
 export interface BranchList {
+  /** Newest first (step 37a). */
+  tags: TagInfo[];
   local: LocalBranch[];
   remotes: RemoteGroup[];
+}
+
+/** Mirrors TagInfo in src-tauri/src/models.rs (step 37a). */
+export interface TagInfo {
+  /** "v1.0". */
+  name: string;
+  /** "refs/tags/v1.0". */
+  fullName: string;
+  /** The commit it names (null for the rare tag of a tree or a file). */
+  commit: string | null;
+  /** Made with a message: also records who and when. */
+  annotated: boolean;
+  /** First line of the message of an annotated tag. */
+  message: string | null;
 }

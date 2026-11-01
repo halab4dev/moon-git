@@ -179,6 +179,7 @@ export async function installAppMenu(): Promise<() => void> {
     items: [
       await item("branch.checkout", "Checkout…", "CmdOrCtrl+Shift+C"),
       await item("branch.new", "New Branch…", "CmdOrCtrl+Shift+N"),
+      await item("branch.newTag", "New Tag…", "CmdOrCtrl+Shift+T"),
       await item("branch.rename", "Rename Current Branch…"),
     ],
   });

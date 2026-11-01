@@ -16,6 +16,8 @@ import { getRebasePreview, rebaseCurrent } from "../api/rebase";
 import { getResetPreview, resetCurrent } from "../api/reset";
 import { cherryPickCommit } from "../api/cherryPick";
 import { getStatus } from "../api/status";
+import { deleteTag } from "../api/tag";
+import type { TagInfo } from "../types/branches";
 import { useDialogStore } from "../stores/dialogs";
 import { renameInSavedSelection } from "./refSelection";
 import { withSignIn } from "./signIn";
@@ -153,6 +155,10 @@ export async function showCommitMenu(repoId: string, commit: CommitSummary, call
       {
         text: "Create Branch Here…",
         action: () => askNewBranch(repoId, commit.id, commit.id.slice(0, 8), callbacks),
+      },
+      {
+        text: "Create Tag Here…",
+        action: () => askNewTag(repoId, commit.id, commit.id.slice(0, 8), callbacks),
       },
       ...(checkoutable.length > 0 ? [SEPARATOR] : []),
       ...checkoutable.map((r) => ({
@@ -513,4 +519,55 @@ export async function confirmDeleteLocals(
   } catch (err) {
     callbacks.onError(toAppError(err));
   }
+}
+
+// ---- tags (step 37a) ----
+
+/** Tag commands return nothing: reload the status so every list follows. */
+async function refreshAfterTagChange(repoId: string, callbacks: BranchCallbacks) {
+  try {
+    callbacks.onStatus(await getStatus(repoId));
+  } catch (err) {
+    callbacks.onError(toAppError(err));
+  }
+}
+
+/** `target`: commit id or full ref name; null = the current commit. */
+export function askNewTag(repoId: string, target: string | null, targetLabel: string, callbacks: BranchCallbacks) {
+  useDialogStore().askTag({
+    repoId,
+    target,
+    targetLabel,
+    created: () => void refreshAfterTagChange(repoId, callbacks),
+  });
+}
+
+/** Right-click on a tag in the branch panel. */
+export async function showTagMenu(repoId: string, tag: TagInfo, callbacks: BranchCallbacks) {
+  const menu = await Menu.new({
+    items: [
+      { text: "New Branch from Here…", action: () => askNewBranch(repoId, tag.fullName, tag.name, callbacks) },
+      { text: "New Tag Here…", action: () => askNewTag(repoId, tag.fullName, tag.name, callbacks) },
+      SEPARATOR,
+      { text: `Delete Tag ${tag.name}…`, action: () => void confirmDeleteTag(repoId, tag, callbacks) },
+    ],
+  });
+  await menu.popup();
+}
+
+async function confirmDeleteTag(repoId: string, tag: TagInfo, callbacks: BranchCallbacks) {
+  const confirmed = await ask(
+    `Delete the tag "${tag.name}"?\n\nOnly on this computer: if it was pushed, it stays on the server.`,
+    { title: "Delete Tag", kind: "warning", okLabel: "Delete", cancelLabel: "Cancel" },
+  );
+  if (!confirmed) {
+    return;
+  }
+  try {
+    await deleteTag(repoId, tag.name);
+  } catch (err) {
+    callbacks.onError(toAppError(err));
+    return;
+  }
+  await refreshAfterTagChange(repoId, callbacks);
 }

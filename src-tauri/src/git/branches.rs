@@ -27,6 +27,7 @@ pub fn list_branches(repo: &Path) -> Result<BranchList, AppError> {
     let remotes = list_remotes(repo)?;
     let mut urls = remote::urls(repo)?;
     let mut list = BranchList {
+        tags: crate::git::tags::list(repo)?,
         local: Vec::new(),
         // Every remote gets a group, even one without branches (not fetched yet).
         remotes: remotes

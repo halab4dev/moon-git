@@ -14,6 +14,7 @@ const local = (name: string, extra: Partial<BranchList["local"][number]> = {}) =
 });
 
 const list: BranchList = {
+  tags: [],
   local: [local("main", { current: true, ahead: 1, behind: 2 }), local("feature/login"), local("Feature-10"), local("feature-2", { upstreamGone: true })],
   remotes: [
     { name: "origin", url: null, branches: [{ name: "main", fullName: "refs/remotes/origin/main" }, { name: "feature/login", fullName: "refs/remotes/origin/feature/login" }] },

@@ -21,6 +21,7 @@ pub mod reset;
 pub mod stage;
 pub mod stash;
 pub mod status;
+pub mod tag;
 
 use tauri::{AppHandle, Emitter};
 

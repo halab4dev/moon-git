@@ -480,6 +480,8 @@ pub struct ConflictVersions {
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BranchList {
+    /// Newest first (step 37a).
+    pub tags: Vec<TagInfo>,
     pub local: Vec<LocalBranch>,
     /// One group per remote, in the order of `git remote` (by name).
     pub remotes: Vec<RemoteGroup>,
@@ -621,4 +623,20 @@ pub struct DeleteBranchesResult {
     #[serde(flatten)]
     pub branches: DeletedBranches,
     pub status: RepoStatus,
+}
+
+/// A tag (step 37a), for the Tags group of the branch panel.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TagInfo {
+    /// "v1.0".
+    pub name: String,
+    /// "refs/tags/v1.0".
+    pub full_name: String,
+    /// The commit it names (None for the rare tag of a tree or a file).
+    pub commit: Option<String>,
+    /// Made with a message (`git tag -a`): also records who and when.
+    pub annotated: bool,
+    /// First line of the message of an annotated tag.
+    pub message: Option<String>,
 }

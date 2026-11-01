@@ -27,7 +27,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { useDialogStore } from "../stores/dialogs";
 import { useRepoActivity } from "../stores/repoActivity";
 import { useMenuHandlers } from "../stores/menuCommands";
-import { askNewBranch, askRename, type BranchCallbacks } from "../components/branchMenus";
+import { askNewBranch, askNewTag, askRename, type BranchCallbacks } from "../components/branchMenus";
 import { toAppError } from "../api/errors";
 import type { AppError } from "../types/error";
 import type { RepoEntry } from "../types/repo";
@@ -587,6 +587,10 @@ useMenuHandlers({
   },
   "branch.new": {
     run: () => askNewBranch(props.repo.id, null, "the current commit", branchCallbacks),
+    enabled: () => !working.value && status.value?.branch.commit != null,
+  },
+  "branch.newTag": {
+    run: () => askNewTag(props.repo.id, null, "the current commit", branchCallbacks),
     enabled: () => !working.value && status.value?.branch.commit != null,
   },
   "branch.rename": {

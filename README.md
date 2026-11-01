@@ -47,6 +47,7 @@ MoonGit is a thin GUI over the **git command line** installed on your machine. I
   - remote branches are grouped by remote, each with its URL (passwords or tokens in a URL are masked);
   - sort A→Z / Z→A, and collapse groups.
 - Branch actions: check out (double-click), create, rename, delete local branches, delete a branch on the server, set or unset the upstream branch.
+- **Tags**: listed in the Branches panel; create (lightweight, or annotated with a message) from the panel, the Branch menu or a commit in History; delete.
 - **Add a remote**, and edit a remote's URL.
 - **Login per repository** (Repository → Login (SSH & HTTPS)…): an SSH key of your choice or the computer's SSH settings; for HTTPS, MoonGit's saved accounts (a *Sign in* dialog asks for a token when a server needs one, kept in the system keychain) or the computer's own credential helpers. The same for a whole group of repositories at once.
 

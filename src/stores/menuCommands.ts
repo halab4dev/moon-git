@@ -34,6 +34,7 @@ export type CommandId =
   | "local.drop"
   | "branch.checkout"
   | "branch.new"
+  | "branch.newTag"
   | "branch.rename";
 
 export interface CommandHandler {
