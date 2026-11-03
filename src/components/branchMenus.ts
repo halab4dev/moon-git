@@ -17,6 +17,7 @@ import { getResetPreview, resetCurrent } from "../api/reset";
 import { cherryPickCommit } from "../api/cherryPick";
 import { getStatus } from "../api/status";
 import { deleteTag } from "../api/tag";
+import { listRemotes } from "../api/sync";
 import type { TagInfo } from "../types/branches";
 import { useDialogStore } from "../stores/dialogs";
 import { renameInSavedSelection } from "./refSelection";
@@ -542,17 +543,69 @@ export function askNewTag(repoId: string, target: string | null, targetLabel: st
   });
 }
 
+/**
+ * The panel runs the server actions itself (step 37b), to show their
+ * progress and a Cancel button on the tag's row instead of a popup.
+ */
+export interface TagServerActions {
+  /** `name` null: every tag. */
+  push: (remote: string, name: string | null) => void;
+  deleteOnServer: (remote: string, tag: TagInfo) => void;
+}
+
 /** Right-click on a tag in the branch panel. */
-export async function showTagMenu(repoId: string, tag: TagInfo, callbacks: BranchCallbacks) {
+export async function showTagMenu(repoId: string, tag: TagInfo, callbacks: BranchCallbacks, server: TagServerActions) {
+  const remotes = await listRemotes(repoId).catch(() => [] as string[]);
   const menu = await Menu.new({
     items: [
       { text: "New Branch from Here…", action: () => askNewBranch(repoId, tag.fullName, tag.name, callbacks) },
       { text: "New Tag Here…", action: () => askNewTag(repoId, tag.fullName, tag.name, callbacks) },
       SEPARATOR,
+      // The server. One entry per remote when there are several.
+      ...perRemote(remotes, "Push", (remote) => () => server.push(remote, tag.name)),
+      SEPARATOR,
       { text: `Delete Tag ${tag.name}…`, action: () => void confirmDeleteTag(repoId, tag, callbacks) },
+      ...perRemote(remotes, "Delete Tag on", (remote) => () => void askDeleteOnServer(remote, tag, server), "…"),
     ],
   });
   await menu.popup();
+}
+
+/** Right-click on the "Tags" group: new tag, send every tag. */
+export async function showTagsGroupMenu(repoId: string, newTagAtHead: () => void, server: TagServerActions) {
+  const remotes = await listRemotes(repoId).catch(() => [] as string[]);
+  const menu = await Menu.new({
+    items: [
+      { text: "New Tag at the Current Commit…", action: newTagAtHead },
+      SEPARATOR,
+      ...perRemote(remotes, "Push All Tags to", (remote) => () => server.push(remote, null)),
+    ],
+  });
+  await menu.popup();
+}
+
+// "Push to origin", or "Push to ▸ origin / upstream" with several remotes,
+// or a greyed-out entry without any.
+function perRemote(remotes: string[], verb: string, action: (remote: string) => () => void, ellipsis = "") {
+  const label = verb.endsWith("to") || verb.endsWith("on") ? verb : `${verb} to`;
+  if (remotes.length === 0) {
+    return [{ text: `${label} … (no remote)`, enabled: false }];
+  }
+  if (remotes.length === 1) {
+    return [{ text: `${label} ${remotes[0]}${ellipsis}`, action: action(remotes[0]) }];
+  }
+  return [{ text: label, items: remotes.map((remote) => ({ text: `${remote}${ellipsis}`, action: action(remote) })) }];
+}
+
+// Destructive on the server: asked first (CLAUDE.md).
+async function askDeleteOnServer(remote: string, tag: TagInfo, server: TagServerActions) {
+  const confirmed = await ask(
+    `Delete the tag "${tag.name}" on ${remote}?\n\nOthers won't get it any more. Anyone who already fetched it keeps a copy, and the tag on this computer stays.`,
+    { title: "Delete Tag on the Server", kind: "warning", okLabel: "Delete on Server", cancelLabel: "Cancel" },
+  );
+  if (confirmed) {
+    server.deleteOnServer(remote, tag);
+  }
 }
 
 async function confirmDeleteTag(repoId: string, tag: TagInfo, callbacks: BranchCallbacks) {

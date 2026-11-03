@@ -49,6 +49,7 @@ Mỗi bước làm xong có một file giải thích riêng, đọc theo thứ t
 | 35b | [35b-pick-repos.md](35b-pick-repos.md) | Chọn nhiều repo (⌘-click, ⇧-click), kéo cùng lúc; Move To / Commit Identity / Login / Remove cho tất cả |
 | 36 | [36-prune-and-delete-branches.md](36-prune-and-delete-branches.md) | Fetch `--prune`, "deleted on server", chọn nhiều branch local để xóa |
 | 37a | [37a-tags.md](37a-tags.md) | Tag: lightweight / annotated, nhóm Tags trong panel, tạo / xóa |
+| 37b | [37b-tags-on-server.md](37b-tags-on-server.md) | Đẩy tag lên server, xóa tag trên server, tiến trình trên dòng tag, icon tag |
 | 12 | [12-credential-helper.md](12-credential-helper.md) | MoonGit làm credential helper cho git (`-c credential.helper`, chế độ `--git-credential`), làm sau bước 33 |
 | 13a | [13a-saved-accounts.md](13a-saved-accounts.md) | Lưu account: `accounts.json` + keyring (crate `keyring`), thử rồi mới giữ, lỗi đăng nhập kèm server |
 | 13b | [13b-sign-in-dialog.md](13b-sign-in-dialog.md) | Hộp thoại Sign in + tự chạy lại (`withSignIn`), không để git `erase` helper cũ |

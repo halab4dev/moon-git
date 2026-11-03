@@ -101,6 +101,8 @@ pub fn run() {
             commands::branch::list_branches,
             commands::tag::create_tag,
             commands::tag::delete_tag,
+            commands::tag::push_tag,
+            commands::tag::delete_server_tag,
             commands::branch::add_remote,
             commands::branch::set_remote_url,
             commands::stash::create_stash,

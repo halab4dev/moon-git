@@ -14,3 +14,13 @@ export function createTag(repoId: string, name: string, target: string | null, m
 export function deleteTag(repoId: string, name: string): Promise<void> {
   return invoke<void>("delete_tag", { repoId, name });
 }
+
+/** Sends tag `name` (null = every tag) to `remote`. Progress tagged `opId`. */
+export function pushTag(opId: string, repoId: string, remote: string, name: string | null): Promise<void> {
+  return invoke<void>("push_tag", { opId, repoId, remote, name });
+}
+
+/** Deletes tag `name` on `remote`; the tag on this computer stays. */
+export function deleteServerTag(opId: string, repoId: string, remote: string, name: string): Promise<void> {
+  return invoke<void>("delete_server_tag", { opId, repoId, remote, name });
+}

@@ -252,6 +252,20 @@ fn failure(messages: &[String], args: &[&str], status: ExitStatus) -> AppError {
         );
     }
 
+    // A tag pushed (step 37b) that the server already has, on another commit:
+    // " ! [rejected]  v1.0 -> v1.0 (already exists)".
+    if messages
+        .iter()
+        .any(|m| m.contains("[rejected]") && m.contains("already exists"))
+    {
+        return AppError::new(
+            ErrorKind::PushRejected,
+            "The server already has a tag with this name, on another commit. Tags are not \
+             overwritten: delete it on the server first, or use another name."
+                .to_string(),
+        );
+    }
+
     // " ! [rejected]  main -> main (fetch first)" or "(non-fast-forward)".
     let rejected = messages.iter().any(|m| {
         m.contains("[rejected]") && (m.contains("fetch first") || m.contains("non-fast-forward"))

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import GraphCell from "./GraphCell.vue";
+import AppIcon from "./AppIcon.vue";
 import { formatCommitTime } from "./commitTime";
 import type { GraphRow } from "../graph/laneLayout";
 import type { CommitRef, CommitSummary } from "../types/log";
@@ -153,7 +154,9 @@ function refClass(ref: CommitRef): string[] {
           />
           <span v-else></span>
           <span class="message" :title="commit.subject">
-            <span v-for="r in commit.refs" :key="r.kind + r.name" :class="refClass(r)">{{ r.name }}</span>
+            <span v-for="r in commit.refs" :key="r.kind + r.name" :class="refClass(r)"
+              ><AppIcon v-if="r.kind === 'tag'" name="tag" />{{ r.name }}</span
+            >
             {{ commit.subject }}
           </span>
           <span class="author" :title="commit.authorEmail">{{ commit.authorName }}</span>
@@ -277,6 +280,14 @@ function refClass(ref: CommitRef): string[] {
 
 .ref.tag {
   color: var(--warning);
+}
+
+/* The tag icon inside a tag label (step 37b). */
+.ref .app-icon {
+  width: 10px;
+  height: 10px;
+  margin-right: 3px;
+  vertical-align: -1px;
 }
 
 .ref.head {

@@ -21,7 +21,9 @@ export type IconName =
   | "repo"
   | "commit"
   | "cancel"
-  | "serverGone";
+  | "serverGone"
+  | "tag"
+  | "tagLight";
 
 defineProps<{
   name: IconName;
@@ -62,6 +64,9 @@ function circle(cx: number, cy: number, r: number): string {
 const CIRCLE = "M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19z";
 const TRAY = "M3.5 15v4.5a1 1 0 0 0 1 1h15a1 1 0 0 0 1-1V15";
 const CLOUD = "M7 18H6.2a4.2 4.2 0 0 1-.7-8.35A6.2 6.2 0 0 1 17.4 8.3 4.85 4.85 0 0 1 17.8 18H17";
+
+// A label with a hole, pointing down-right.
+const TAG = "M3 4.5A1.5 1.5 0 0 1 4.5 3h7.4l9.1 9.1a1.5 1.5 0 0 1 0 2.1l-6.8 6.8a1.5 1.5 0 0 1-2.1 0L3 11.9z";
 
 // The stash box, open at the bottom, with an arrow coming out of it.
 const STASH_OUT: Shape[] = [
@@ -119,6 +124,10 @@ const ICONS: Record<IconName, Icon> = {
   // A local branch whose branch on the server was deleted (step 36): a red
   // cloud, crossed out.
   serverGone: { color: "#d1242f", shapes: [fill(CLOUD + "z"), line(CLOUD), line("M4 3l16 18")] },
+  // A tag (step 37b): a hanging label. Annotated tags (with a message) are
+  // filled in, lightweight ones only outlined.
+  tag: { color: "#bf8700", shapes: [solid(TAG), { d: circle(7.5, 7.5, 1.6), kind: "whiteSolid" }] },
+  tagLight: { color: "#bf8700", shapes: [line(TAG), line(circle(7.5, 7.5, 1.2))] },
   // Sidebar. A group: a two-tone yellow folder, open while expanded.
   folder: {
     color: "#f0a202",

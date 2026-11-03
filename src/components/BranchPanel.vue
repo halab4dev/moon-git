@@ -3,6 +3,9 @@ import { computed, onMounted, ref, watch } from "vue";
 import { Menu } from "@tauri-apps/api/menu";
 import { message } from "@tauri-apps/plugin-dialog";
 import { addRemote, listBranches, setRemoteUrl } from "../api/branch";
+import { deleteServerTag, pushTag } from "../api/tag";
+import { cancelOperation, onGitProgress } from "../api/operations";
+import { withSignIn } from "./signIn";
 import { toAppError } from "../api/errors";
 import { displayUrl } from "./remoteUrl";
 import {
@@ -11,6 +14,8 @@ import {
   confirmDeleteLocals,
   showBranchItemMenu,
   showTagMenu,
+  showTagsGroupMenu,
+  type TagServerActions,
   type BranchCallbacks,
   type BranchItem,
 } from "./branchMenus";
@@ -184,10 +189,75 @@ function tagTitle(tag: TagInfo): string {
 
 function tagMenu(tag: TagInfo) {
   selected.value = tag.fullName;
-  if (!activity.busy) {
-    void showTagMenu(props.repoId, tag, callbacks);
+  if (!activity.busy && tagOp.value === null) {
+    void showTagMenu(props.repoId, tag, callbacks, tagServer);
   }
 }
+
+// ---- pushing / deleting tags on the server (step 37b) ----
+// Shown on the row itself ("Pushing… 45%" + Cancel), like the Push button,
+// instead of a popup: the tag's row, or the "Tags" row for every tag.
+
+interface TagOperation {
+  /** The tag's full name, or "all". */
+  key: string;
+  opId: string;
+  progress: string;
+  cancelling: boolean;
+}
+
+const tagOp = ref<TagOperation | null>(null);
+
+async function runTagOperation(key: string, label: string, start: (opId: string) => Promise<void>) {
+  if (tagOp.value !== null) {
+    return;
+  }
+  const opId = crypto.randomUUID();
+  tagOp.value = { key, opId, progress: label, cancelling: false };
+  // Listen before starting so no early progress line is missed.
+  const unlisten = await onGitProgress((line) => {
+    if (line.opId === opId && tagOp.value !== null) {
+      tagOp.value.progress = line.phase !== null ? `${line.phase} ${line.percent}%` : line.line;
+    }
+  });
+  try {
+    // A login is asked for (and the action retried) if the server wants one.
+    await withSignIn(() => start(opId));
+  } catch (err) {
+    const error = toAppError(err);
+    if (error.kind !== "cancelled") {
+      callbacks.onError(error);
+    }
+  } finally {
+    unlisten();
+    tagOp.value = null;
+  }
+}
+
+async function cancelTagOperation() {
+  const op = tagOp.value;
+  if (op === null || op.cancelling) {
+    return;
+  }
+  op.cancelling = true;
+  try {
+    await cancelOperation(op.opId);
+  } catch (err) {
+    op.cancelling = false;
+    callbacks.onError(toAppError(err));
+  }
+}
+
+const tagServer: TagServerActions = {
+  push: (remote, name) =>
+    void runTagOperation(name === null ? "all" : `refs/tags/${name}`, "Pushing…", (opId) =>
+      pushTag(opId, props.repoId, remote, name),
+    ),
+  deleteOnServer: (remote, tag) =>
+    void runTagOperation(tag.fullName, "Deleting on server…", (opId) =>
+      deleteServerTag(opId, props.repoId, remote, tag.name),
+    ),
+};
 
 function newTagAtHead() {
   if (!activity.busy) {
@@ -195,9 +265,10 @@ function newTagAtHead() {
   }
 }
 
-async function tagsGroupMenu() {
-  const menu = await Menu.new({ items: [{ text: "New Tag at the Current Commit…", action: newTagAtHead }] });
-  await menu.popup();
+function tagsGroupMenu() {
+  if (!activity.busy && tagOp.value === null) {
+    void showTagsGroupMenu(props.repoId, newTagAtHead, tagServer);
+  }
 }
 
 // ---- adding a remote, changing its URL (step 26) ----
@@ -456,6 +527,12 @@ function localTitle(branch: LocalBranch): string {
           <div class="group" @click="toggle('tags')" @contextmenu.prevent="tagsGroupMenu">
             <span class="chevron">{{ collapsed.has("tags") ? "▸" : "▾" }}</span>
             Tags
+            <template v-if="tagOp?.key === 'all'">
+              <span class="op" :title="tagOp.progress">{{ tagOp.progress }}</span>
+              <button class="op-cancel" :disabled="tagOp.cancelling" @click.stop="cancelTagOperation">
+                <AppIcon name="cancel" />{{ tagOp.cancelling ? "Cancelling…" : "Cancel" }}
+              </button>
+            </template>
             <span class="count">{{ branches?.tags.length ?? 0 }}</span>
             <button class="icon-btn add" title="New Tag at the current commit…" @click.stop="newTagAtHead">+</button>
           </div>
@@ -469,9 +546,15 @@ function localTitle(branch: LocalBranch): string {
               @click="clickRemote(tag.fullName)"
               @contextmenu.prevent="tagMenu(tag)"
             >
-              <span class="mark tag-mark">{{ tag.annotated ? "◆" : "◇" }}</span>
+              <AppIcon :name="tag.annotated ? 'tag' : 'tagLight'" />
               <span class="name">{{ tag.name }}</span>
-              <span class="track">{{ tag.commit?.slice(0, 7) ?? "" }}</span>
+              <template v-if="tagOp?.key === tag.fullName">
+                <span class="op" :title="tagOp.progress">{{ tagOp.progress }}</span>
+                <button class="op-cancel" :disabled="tagOp.cancelling" @click.stop="cancelTagOperation">
+                  <AppIcon name="cancel" />{{ tagOp.cancelling ? "Cancelling…" : "Cancel" }}
+                </button>
+              </template>
+              <span v-else class="track">{{ tag.commit?.slice(0, 7) ?? "" }}</span>
             </li>
             <li v-if="(branches?.tags.length ?? 0) === 0" class="muted branch">No tags.</li>
           </ul>
@@ -655,9 +738,51 @@ ul {
   font-size: 11px;
 }
 
-/* ◆ annotated, ◇ lightweight. */
-.tag-mark {
-  color: var(--warning);
+/* Tag icons (filled = annotated, outline = lightweight), the width of the ✓ column. */
+.branch .app-icon {
+  width: 13px;
+  height: 13px;
+  margin: 0 -1px 0 0;
+  vertical-align: 0;
+}
+
+/* "Pushing… 45%" + Cancel on a tag's row (step 37b). */
+.op {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* Its own colors: buttons take the text color of their row ("color: inherit"
+   in styles.css), which is white on a selected row, on a white button. */
+.op-cancel {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0 6px 0 3px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+/* The red ✕ disc of the toolbar's Cancel button, small. */
+.op-cancel .app-icon {
+  width: 12px;
+  height: 12px;
+  margin: 0 3px 0 0;
+}
+
+.branch.selected .op {
+  color: #fff;
 }
 
 .gone-badge {

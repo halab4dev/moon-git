@@ -5,6 +5,8 @@
 use std::path::Path;
 
 use crate::error::{AppError, ErrorKind};
+use crate::git::operations::{Operations, run_git_with_progress};
+use crate::git::push::list_remotes;
 use crate::git::refs::list_refs;
 use crate::git::runner::{run_git, run_git_with_input};
 use crate::git::show::check_commit_id;
@@ -108,6 +110,77 @@ pub fn delete(repo: &Path, name: &str) -> Result<(), AppError> {
     Ok(())
 }
 
+// ---- the server (step 37b) ----
+// Push doesn't send tags by itself: they go up only when asked.
+
+/// Sends tag `name` to `remote`; None = every tag.
+pub fn push(
+    ops: &Operations,
+    op_id: &str,
+    repo: &Path,
+    remote: &str,
+    name: Option<&str>,
+    on_line: impl FnMut(&str),
+) -> Result<(), AppError> {
+    check_remote(repo, remote)?;
+    match name {
+        Some(name) => {
+            if !list(repo)?.iter().any(|tag| tag.name == name) {
+                return Err(AppError::new(
+                    ErrorKind::NotFound,
+                    format!("There is no tag \"{name}\"."),
+                ));
+            }
+            // The full name, so a branch with the same name is never meant.
+            let full = format!("refs/tags/{name}");
+            run_git_with_progress(
+                ops,
+                op_id,
+                repo,
+                &["push", "--progress", "--", remote, &full],
+                on_line,
+            )
+        }
+        None => run_git_with_progress(
+            ops,
+            op_id,
+            repo,
+            &["push", "--progress", "--tags", "--", remote],
+            on_line,
+        ),
+    }
+}
+
+/// Deletes tag `name` on `remote` (the tag on this computer stays).
+pub fn delete_on_server(
+    ops: &Operations,
+    op_id: &str,
+    repo: &Path,
+    remote: &str,
+    name: &str,
+    on_line: impl FnMut(&str),
+) -> Result<(), AppError> {
+    check_remote(repo, remote)?;
+    let name = check_name(repo, name)?;
+    let full = format!("refs/tags/{name}");
+    run_git_with_progress(
+        ops,
+        op_id,
+        repo,
+        &["push", "--progress", "--delete", "--", remote, &full],
+        on_line,
+    )
+}
+
+/// Only remotes git knows: a value like "--force" never gets through.
+fn check_remote(repo: &Path, remote: &str) -> Result<(), AppError> {
+    if list_remotes(repo)?.iter().any(|r| r == remote) {
+        Ok(())
+    } else {
+        Err(invalid(format!("There is no remote named \"{remote}\".")))
+    }
+}
+
 /// Trimmed; git's rules for ref names (no spaces, "..", "~"…), and not
 /// starting with "-".
 fn check_name(repo: &Path, name: &str) -> Result<String, AppError> {
@@ -170,6 +243,66 @@ mod tests {
         assert_eq!(tag, git(root, &["rev-parse", "origin/main"]));
         let err = create(root, "x", Some("refs/heads/no-such"), None).unwrap_err();
         assert_eq!(err.kind, ErrorKind::NotFound);
+    }
+
+    fn on_server(server: &Path) -> String {
+        git(
+            server,
+            &["for-each-ref", "--format=%(refname)", "refs/tags"],
+        )
+    }
+
+    #[test]
+    fn pushes_and_deletes_tags_on_the_server() {
+        let (server, work) = server_and_clone();
+        let root = work.path();
+        let ops = Operations::new();
+        create(root, "v1", None, Some("One")).unwrap();
+        create(root, "v2", None, None).unwrap();
+
+        push(&ops, "op", root, "origin", Some("v1"), |_| {}).unwrap();
+        assert_eq!(on_server(server.path()).trim(), "refs/tags/v1");
+
+        push(&ops, "op", root, "origin", None, |_| {}).unwrap();
+        assert_eq!(on_server(server.path()).lines().count(), 2);
+
+        delete_on_server(&ops, "op", root, "origin", "v1", |_| {}).unwrap();
+        assert_eq!(on_server(server.path()).trim(), "refs/tags/v2");
+        // Still here on this computer.
+        assert!(list(root).unwrap().iter().any(|t| t.name == "v1"));
+    }
+
+    #[test]
+    fn a_tag_the_server_has_elsewhere_is_rejected() {
+        let (server, work) = server_and_clone();
+        let ops = Operations::new();
+        // Someone else pushed "v1" on another commit.
+        let other = crate::git::test_support::clone_of(server.path());
+        commit_file(other.path(), "other.txt");
+        create(other.path(), "v1", None, None).unwrap();
+        push(&ops, "op", other.path(), "origin", Some("v1"), |_| {}).unwrap();
+
+        create(work.path(), "v1", None, None).unwrap();
+        let err = push(&ops, "op", work.path(), "origin", Some("v1"), |_| {}).unwrap_err();
+        assert_eq!(err.kind, ErrorKind::PushRejected, "{}", err.message);
+        assert!(err.message.contains("already has a tag"), "{}", err.message);
+    }
+
+    #[test]
+    fn server_actions_need_a_known_remote() {
+        let (_server, work) = server_and_clone();
+        let ops = Operations::new();
+        create(work.path(), "v1", None, None).unwrap();
+        for remote in ["upstream", "--force"] {
+            let err = push(&ops, "op", work.path(), remote, Some("v1"), |_| {}).unwrap_err();
+            assert_eq!(err.kind, ErrorKind::InvalidInput, "{remote}");
+        }
+        assert_eq!(
+            push(&ops, "op", work.path(), "origin", Some("nope"), |_| {})
+                .unwrap_err()
+                .kind,
+            ErrorKind::NotFound
+        );
     }
 
     #[test]
