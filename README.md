@@ -188,6 +188,15 @@ pnpm tauri build --target universal-apple-darwin
 
 The output goes to `src-tauri/target/universal-apple-darwin/release/bundle/`.
 
+### Build on GitHub (all OSes)
+`.github/workflows/build.yml` builds the installers on GitHub's machines: macOS (Apple Silicon and Intel), Linux and Windows.
+- **Actions** tab → **Build** → **Run workflow**: the installers appear under the run's **Artifacts**.
+- To release a version, see [CHANGELOG.md](CHANGELOG.md):
+  1. Add the version's section and bump the version.
+  2. Push the tag, e.g. `git tag v1.0.0 && git push origin v1.0.0`.
+
+  The workflow creates a **draft** GitHub Release with that section as its text, and attaches the installers. You publish it by hand. A tag that doesn't match the app's version, or has no CHANGELOG section, stops the run before building.
+
 ### macOS: unsigned builds
 The app is not signed or notarized. If macOS refuses to open it ("damaged" / "unidentified developer"), right-click → **Open**, or remove the quarantine flag:
 

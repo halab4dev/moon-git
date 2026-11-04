@@ -48,7 +48,7 @@ export async function installAppMenu(): Promise<() => void> {
     text: APP_NAME,
     items: [
       await PredefinedMenuItem.new({
-        // The version comes from tauri.conf.json ("0.1.0").
+        // The version comes from tauri.conf.json ("1.0.0").
         item: { About: { name: APP_NAME, version: await getVersion() } },
         text: `About ${APP_NAME}`,
       }),

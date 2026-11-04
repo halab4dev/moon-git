@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-02
 
-**Current state:** Phase 3 is done, plus steps 25–30 added on request. Steps 31a (menu bar) and 31b (Branch → Checkout… dialog) are done. Step 32 (welcome picture) is done. Step 33 (dark mode) is done. Accounts resumed (2026-10-28): step 12 (MoonGit as git's credential helper) is done; 13a (saved accounts: accounts.json + keyring) is done; 13b (Sign in dialog) and 13c (MoonGit → Accounts…) are done (not yet tried against a real HTTPS server). Step 34 (drag repositories into / out of groups) is done. Step 14 (commit identity per repository and per group) is done. Step 15 (SSH key and HTTPS login, per repository and per group) is done: every item of the CLAUDE.md roadmap is now done. Steps 35a (drag whole groups) and 35b (select several repositories: drag, Move To, Commit Identity, Login, Remove) are done. Step 36 (fetch --prune, delete several local branches) is done. Step 37 (tags: list, create, delete, push, delete on the server) is done.
+**Current state:** Phase 3 is done, plus steps 25–30 added on request. Steps 31a (menu bar) and 31b (Branch → Checkout… dialog) are done. Step 32 (welcome picture) is done. Step 33 (dark mode) is done. Accounts resumed (2026-10-28): step 12 (MoonGit as git's credential helper) is done; 13a (saved accounts: accounts.json + keyring) is done; 13b (Sign in dialog) and 13c (MoonGit → Accounts…) are done (not yet tried against a real HTTPS server). Step 34 (drag repositories into / out of groups) is done. Step 14 (commit identity per repository and per group) is done. Step 15 (SSH key and HTTPS login, per repository and per group) is done: every item of the CLAUDE.md roadmap is now done. Steps 35a (drag whole groups) and 35b (select several repositories: drag, Move To, Commit Identity, Login, Remove) are done. Step 36 (fetch --prune, delete several local branches) is done. Step 37 (tags: list, create, delete, push, delete on the server) is done. Step 38 (GitHub Actions build for every OS) is written, waiting for a first run.
 
 Legend: ✅ done · 🟡 in progress / waiting for confirmation · ⏸ on hold · ⬜ not started
 
@@ -82,6 +82,7 @@ Detailed notes for each step (in Vietnamese): [docs/learning/](learning/README.m
 | 36 | Fetch with `--prune` (copies of branches deleted on the server go; local branches never); local branches whose upstream is gone show "deleted on server"; pick several local branches (⌘ / ⇧-click) and delete them, or all the ones deleted on server, asking again for unmerged ones | ✅ | 243 Rust tests |
 | 37a | Tags group in the branch panel (newest first, ◆ annotated / ◇ lightweight); New Tag (name + optional message = annotated) from the panel, Branch → New Tag… (⇧⌘T) and History's Create Tag Here…; delete on this computer | ✅ | 246 Rust tests |
 | 37b | Tag context menu: Push to <remote>, Delete Tag on <remote>… (asked); Tags group: Push All Tags; progress + Cancel on the tag's row (no popup); tag icons in the panel and History; a tag the server has on another commit is reported, never overwritten | ✅ | 249 Rust tests (temporary server only) |
+| 38 | GitHub Actions workflow: builds the installers for macOS (Apple Silicon, Intel), Linux and Windows; on a `v*` tag first a draft GitHub Release with that version's CHANGELOG.md section (tag must match the app version). CHANGELOG.md added; version 1.0.0 | 🔄 | not run on GitHub yet |
 
 ---
 

@@ -1,6 +1,6 @@
 [package]
 name = "moongit"
-version = "0.1.0"
+version = "1.0.0"
 description = "A desktop Git client"
 authors = ["halab4dev"]
 license = "MIT"
